@@ -1,3 +1,7 @@
+[![Deploy to GitHub Pages](https://github.com/spidey077/repoready/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/spidey077/repoready/actions/workflows/deploy.yml)
+
+**Live demo:** [https://spidey077.github.io/repoready/](https://spidey077.github.io/repoready/)
+
 # RepoReady
 
 ## Description
