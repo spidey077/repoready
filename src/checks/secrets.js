@@ -13,6 +13,11 @@ const SECRET_PATTERNS = [
   { type: 'Private key', regex: /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/g },
 ]
 
+function isEnvironmentReference(value) {
+  const reference = value.trim()
+  return /^(?:(?:process|import\.meta|Deno|Bun)\.env(?:\.[A-Za-z_$][\w$]*|\[['"][A-Za-z_$][\w$]*['"]\])?|(?:env|environment)\.[A-Za-z_$][\w$]*|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)$/.test(reference)
+}
+
 export function maskSecret(value) {
   return `${value.slice(0, 4)}***`
 }
@@ -22,6 +27,7 @@ export function scanText(text) {
   for (const pattern of SECRET_PATTERNS) {
     for (const match of text.matchAll(pattern.regex)) {
       const value = pattern.capture ? match[pattern.capture] : pattern.selectValue ? match.slice(2).find(Boolean) : match[0]
+      if (pattern.selectValue && isEnvironmentReference(value)) continue
       findings.push({ type: pattern.type, masked: maskSecret(value) })
     }
   }
@@ -72,9 +78,12 @@ export async function checkSecrets({ owner, repo, token, repository, getTree }) 
     for (const finding of item.findings) fileFindings.push({ ...finding, path: item.path })
   }
 
-  const points = fileFindings.length === 0 && flaggedPaths.length === 0 ? 15 + (ignoresEnv ? 5 : 0) : (ignoresEnv ? 5 : 0)
   const clean = fileFindings.length === 0 && flaggedPaths.length === 0
+  const points = clean ? 15 + (ignoresEnv ? 5 : 0) : (ignoresEnv ? 5 : 0)
   const truncatedNote = tree.truncated ? ' GitHub returned a truncated file tree, so this scan may be incomplete.' : ''
+  const fixes = []
+  if (!clean) fixes.push('Remove committed credential-like values, rotate any confirmed exposed keys, and remove sensitive files.')
+  if (!ignoresEnv) fixes.push('Add .env to .gitignore to earn +5 pts.')
   return {
     id: 'secrets',
     title: 'Secret safety',
@@ -82,8 +91,8 @@ export async function checkSecrets({ owner, repo, token, repository, getTree }) 
     max: 20,
     status: clean ? (tree.truncated ? 'warn' : 'pass') : 'fail',
     message: clean
-      ? `${ignoresEnv ? '.env is ignored' : '.env is not explicitly ignored'}; no suspicious credentials found in ${candidates.length} scanned files.${truncatedNote}`
-      : `${flaggedPaths.length} sensitive filename(s) and ${fileFindings.length} credential pattern(s) found. ${fileFindings.slice(0, 3).map((item) => `${item.type} (${item.masked}) in ${item.path}`).join('; ')}${truncatedNote}`,
-    fix: clean && ignoresEnv ? '' : 'Remove committed credentials, rotate exposed keys, and add .env to .gitignore.',
+      ? `${ignoresEnv ? '.env is ignored' : '.env is not explicitly ignored'}; no supported hard-coded credential patterns found in ${candidates.length} scanned files.${truncatedNote}`
+      : `${flaggedPaths.length} sensitive filename(s) and ${fileFindings.length} potential hard-coded credential pattern(s) found. ${fileFindings.slice(0, 3).map((item) => `${item.type} (${item.masked}) in ${item.path}`).join('; ')}${truncatedNote}`,
+    fix: fixes.join(' '),
   }
 }

@@ -22,7 +22,7 @@ describe('rubric scoring helpers', () => {
   })
 
   it('detects credential patterns and exposes only masked values', () => {
-    const findings = scanText('api_key="supersecretvalue123" password = myLongSecretValue_123')
+    const findings = scanText('api_key="supersecretvalue123" password = myLongSecretValue_123 const apiKey = process.env.GEMINI_API_KEY; const apiKey = GEMINI_API_KEY')
     expect(findings).toHaveLength(2)
     expect(findings[0].masked).toBe('supe***')
     expect(findings[1].masked).toBe('myLo***')

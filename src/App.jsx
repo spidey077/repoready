@@ -154,6 +154,11 @@ export default function App() {
             <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-slate-400 sm:text-lg">
               Check your GitHub repo against the essentials before the judges do. Get a clear score and the fixes that matter most.
             </p>
+            <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-xs text-slate-400">
+              <span className="font-semibold tracking-wide text-lime-300">RULE-BASED · NO AI</span>
+              <span aria-hidden="true">·</span>
+              <span>Every score follows the displayed rubric.</span>
+            </div>
             <form className="mx-auto mt-9 max-w-2xl text-left" onSubmit={(event) => { event.preventDefault(); audit() }}>
               <label htmlFor="repo" className="mb-2 block text-sm font-medium text-slate-300">GitHub repository</label>
               <div className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-panel/80 p-2 shadow-2xl shadow-black/20 backdrop-blur sm:flex-row">
@@ -204,6 +209,7 @@ export default function App() {
               <button onClick={reset} className="text-sm text-slate-400 transition hover:text-white">← New audit</button>
               <div className="flex items-center gap-2">
                 {sample && <span className="rounded-full border border-amber-300/20 bg-amber-300/[0.06] px-3 py-1.5 text-xs text-amber-200">Sample data</span>}
+                <span className="hidden rounded-full border border-white/[0.08] px-3 py-1.5 text-xs text-slate-500 sm:inline-flex">Rule-based · No AI</span>
                 <span className="rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-400">{repoName}</span>
               </div>
             </div>

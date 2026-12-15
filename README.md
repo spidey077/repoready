@@ -25,6 +25,7 @@ Features:
 - Optional GitHub token held in memory only; no backend, database, token storage, or token logging.
 - Public GitHub REST API and `raw.githubusercontent.com` requests from the browser; credential matches are masked.
 - Four core GitHub API requests per standard audit; shared tree data is reused across checks. GitHub's unauthenticated rate limit still applies.
+- Deterministic, rule-based checks only; RepoReady does not call AI services.
 
 ## Tech Stack
 
