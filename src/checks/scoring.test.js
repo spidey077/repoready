@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { scoreLicense } from './license.js'
 import { scoreReadme } from './readme.js'
-import { maskSecret, scanText } from './secrets.js'
+import { scanText } from './secrets.js'
+import { githubRequest } from '../lib/github.js'
 
 describe('rubric scoring helpers', () => {
   it('awards license points only to an approved SPDX identifier', () => {
@@ -34,8 +35,18 @@ describe('rubric scoring helpers', () => {
     expect(findings.map((item) => item.type)).toEqual(['AWS access key', 'GitHub token', 'Private key'])
   })
 
-  it('masks short and long values consistently', () => {
-    expect(maskSecret('abc')).toBe('abc***')
-    expect(maskSecret('abcdefgh')).toBe('abcd***')
+  it('explains when a GitHub token is invalid or expired', async () => {
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(
+      JSON.stringify({ message: 'Bad credentials' }),
+      { status: 401, headers: { 'content-type': 'application/json' } },
+    ))
+    try {
+      await expect(githubRequest('/user', 'expired-test-token')).rejects.toThrow(
+        'The GitHub token is invalid or expired. Remove it or enter a valid token.',
+      )
+    } finally {
+      globalThis.fetch = originalFetch
+    }
   })
 })

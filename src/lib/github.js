@@ -70,6 +70,7 @@ export async function githubRequest(path, token) {
         /rate limit/i.test(apiMessage)))
     let message = `GitHub returned an error (${response.status}).`
     if (response.status === 404) message = 'Repository or requested file was not found.'
+    if (response.status === 401) message = 'The GitHub token is invalid or expired. Remove it or enter a valid token.'
     if (rateLimited) message = 'GitHub API rate limit reached. Try again later or add a token.'
     if (response.status === 403 && !rateLimited) message = 'GitHub denied this request. The repository may be unavailable.'
     throw new GitHubError(message, response.status, rateLimited)
