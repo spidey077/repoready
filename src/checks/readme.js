@@ -1,4 +1,4 @@
-import { decodeGitHubContent, githubRequest } from '../lib/github.js'
+import { fetchRawText, githubRequest, rawFileUrl } from '../lib/github.js'
 
 const SECTION_GROUPS = [
   /problem|motivation|why/i,
@@ -27,21 +27,21 @@ export function scoreReadme(text) {
   }
 }
 
-export async function checkReadme({ owner, repo, token }) {
-  let file
-  try {
-    file = await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/readme`, token)
-  } catch (error) {
-    if (error.status === 404) {
-      return {
-        id: 'readme', title: 'README quality', points: 0, max: 25, status: 'fail',
-        message: 'No README file was found.',
-        fix: 'Add a README with the problem, solution, tech stack, setup, demo, team, credits, and license; aim for 300+ words.',
-      }
+export async function checkReadme({ owner, repo, token, repository, getTree }) {
+  const tree = getTree
+    ? await getTree()
+    : await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`, token)
+  const readme = (tree.tree || [])
+    .filter((entry) => entry.type === 'blob' && !entry.path.includes('/') && /^readme(?:\.[^/]+)?$/i.test(entry.path))
+    .sort((a, b) => a.path.toLowerCase().localeCompare(b.path.toLowerCase()))[0]
+  if (!readme) {
+    return {
+      id: 'readme', title: 'README quality', points: 0, max: 25, status: 'fail',
+      message: 'No README file was found.',
+      fix: 'Add a README with the problem, solution, tech stack, setup, demo, team, credits, and license; aim for 300+ words.',
     }
-    throw error
   }
-  const text = decodeGitHubContent(file.content)
+  const text = await fetchRawText(rawFileUrl(owner, repo, repository.default_branch, readme.path))
   const score = scoreReadme(text)
   const pass = score.points >= 18
   const fix = score.points === 25

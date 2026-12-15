@@ -47,8 +47,10 @@ function isTextCandidate(path) {
   return dot >= 0 && TEXT_EXTENSIONS.has(path.slice(dot).toLowerCase())
 }
 
-export async function checkSecrets({ owner, repo, token, repository }) {
-  const tree = await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`, token)
+export async function checkSecrets({ owner, repo, token, repository, getTree }) {
+  const tree = getTree
+    ? await getTree()
+    : await githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`, token)
   const entries = tree.tree || []
   const flaggedPaths = entries.filter((entry) => entry.type === 'blob' && isSensitivePath(entry.path)).map((entry) => entry.path)
   const gitignore = entries.find((entry) => entry.type === 'blob' && entry.path === '.gitignore')

@@ -6,9 +6,11 @@ const MANIFESTS = new Set([
   'pom.xml', 'build.gradle', 'composer.json', 'Gemfile', 'mix.exs',
 ])
 
-export async function checkFunctionality({ owner, repo, token, repository }) {
+export async function checkFunctionality({ owner, repo, token, repository, getTree }) {
   const [treeResult, aheadResult] = await Promise.all([
-    githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`, token),
+    getTree
+      ? getTree()
+      : githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`, token),
     repository.fork && repository.parent
       ? githubRequest(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/compare/${encodeURIComponent(repository.parent.full_name)}:${encodeURIComponent(repository.parent.default_branch)}...${encodeURIComponent(owner)}:${encodeURIComponent(repository.default_branch)}`, token).catch(() => null)
       : Promise.resolve(null),

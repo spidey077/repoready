@@ -34,24 +34,12 @@ const SAMPLE_CHECKS = [
   { id: 'functionality', title: 'Meaningful functionality', points: 7, max: 10, status: 'warn', message: 'source files present; no recognized package manifest found; project appears independently developed.', fix: 'Add working source code and a package manifest; if this is a fork, make meaningful changes beyond the parent.' },
 ]
 
-function unavailableCheck(check, error) {
-  return {
-    id: check.id,
-    title: check.title,
-    points: 0,
-    max: check.id === 'license' ? 20 : check.id === 'readme' ? 25 : check.id === 'secrets' ? 20 : check.id === 'team' ? 15 : check.id === 'public' ? 10 : 10,
-    status: 'warn',
-    message: error instanceof Error ? error.message : 'This check could not be completed.',
-    fix: '',
-  }
-}
-
 function friendlyError(error) {
   if (error instanceof GitHubError && error.status === 404) {
     return 'Repository not found. Check the URL and confirm it is public; private repositories cannot be audited.'
   }
   if (error instanceof GitHubError && error.rateLimited) {
-    return 'GitHub’s public API rate limit was reached. Add a token or try again later.'
+    return 'GitHub’s public API rate limit was reached. RepoReady uses four core API requests per audit; wait for the limit to reset and try again, or optionally add a token.'
   }
   if (error instanceof Error) return error.message
   return 'Audit could not be completed. Please try again.'
@@ -91,18 +79,18 @@ export default function App() {
       }
 
       setRepoName(`${owner}/${repo}`)
-      const results = await Promise.allSettled([
-        ...CHECKS.map((check) => check({ owner, repo, token, repository })),
-      ])
-      const resolved = results.map((result, index) => (
-        result.status === 'fulfilled' ? result.value : unavailableCheck(CHECKS[index], result.reason)
-      ))
-      setChecks(resolved)
-      const failures = results.filter((result) => result.status === 'rejected')
-      if (failures.length) {
-        const first = failures[0].reason
-        setNotice(friendlyError(first))
+      const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
+      let treeRequest
+      const getTree = () => {
+        if (!treeRequest) treeRequest = githubRequest(`${base}/git/trees/HEAD?recursive=1`, token)
+        return treeRequest
       }
+      const results = await Promise.allSettled([
+        ...CHECKS.map((check) => check({ owner, repo, token, repository, getTree })),
+      ])
+      const failure = results.find((result) => result.status === 'rejected')
+      if (failure) throw failure.reason
+      setChecks(results.map((result) => result.value))
     } catch (error) {
       setErrorMessage(friendlyError(error))
     } finally {
